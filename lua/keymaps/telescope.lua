@@ -1,99 +1,43 @@
 local M = {}
+local tbi = require('telescope.builtin')
 
-local wk = require('which-key')
-local tbi = require('telescope.builtin') -- See `:help telescope.builtin`
-
--- Telescope live_grep in git root
--- Function to find the git root directory based on the current buffer's path
-local function find_git_root()
-	-- Use the current buffer's path as the starting point for the git search
-	local current_file = vim.api.nvim_buf_get_name(0)
-	local current_dir
-	local cwd = vim.fn.getcwd()
-	-- If the buffer is not associated with a file, return nil
-	if current_file == '' then
-		current_dir = cwd
-	else
-		-- Extract the directory from the current file's path
-		current_dir = vim.fn.fnamemodify(current_file, ':h')
-	end
-
-	-- Find the Git root directory from the current file's path
-	local git_root = vim.fn.systemlist('git -C ' .. vim.fn.escape(current_dir, ' ') .. ' rev-parse --show-toplevel')[1]
-	if vim.v.shell_error ~= 0 then
-		print 'Not a git repository. Searching on current working directory'
-		return cwd
-	end
-	return git_root
-end
-
--- Custom live_grep function to search in git root
 local function live_grep_git_root()
-	local git_root = find_git_root()
-	if git_root then
-		tbi.live_grep {
-			search_dirs = { git_root },
-		}
-	end
+  local cwd = vim.fn.getcwd()
+  local file = vim.api.nvim_buf_get_name(0)
+  local dir = file == '' and cwd or vim.fn.fnamemodify(file, ':h')
+  local root = vim.fn.systemlist({ 'git', '-C', dir, 'rev-parse', '--show-toplevel' })[1]
+  if vim.v.shell_error ~= 0 or not root then
+    print('Not a git repository. Searching on current working directory')
+    root = cwd
+  end
+  tbi.live_grep { search_dirs = { root } }
 end
-
-local function telescope_live_grep_open_files()
-	tbi.live_grep {
-		grep_open_files = true,
-		prompt_title = 'Live Grep in Open Files',
-	}
-end
-
 
 function M.keymaps()
-	local files = {
-		mappings = {
-			name = '+[F]iles',
-			[' '] = { tbi.buffers, 'Show open buffers' },
-			['r'] = { tbi.oldfiles, '[R]ecently opened files' },
-			['f'] = { tbi.find_files, '[F]iles in Directory' },
-			['g'] = { tbi.git_files, 'Search [G]it files' },
-		},
-		opts = {
-			mode = "n",
-			prefix = "<leader>sf",
-			buffer = nil,
-			silent = true,
-			noremap = true,
-			nowait = false,
-		}
-	}
-	wk.register(files.mappings, files.opts)
-	vim.keymap.set('n', '<leader>sf', tbi.find_files, { desc = '[S]earch [F]iles' })
-
-	local search = {
-		mappings = {
-			name = '+[G]rep',
-			['f'] = { function()
-				tbi.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
-					winblend = 10,
-					previewer = false,
-				})
-			end, 'Search in current [f]ile' },
-			['o'] = { telescope_live_grep_open_files, 'Search in [O]pen files' },
-			['t'] = { tbi.builtin, 'Search [T]elescope' },
-			['h'] = { tbi.help_tags, 'Search [H]elp' },
-			['w'] = { tbi.grep_string, 'Search [W]ord', mode = { "n", "v" } },
-			['d'] = { tbi.live_grep, 'Search in Working [D]irectory' },
-			['g'] = { live_grep_git_root, 'Search in [G]it files' },
-			['l'] = { tbi.diagnostics, 'Search [L]SP diagnostics' },
-			['r'] = { tbi.resume, 'Search [R]esume' },
-		},
-		opts = {
-			mode = "n",
-			prefix = "<leader>sg",
-			buffer = nil,
-			silent = true,
-			noremap = true,
-			nowait = false,
-		}
-	}
-	wk.register(search.mappings, search.opts)
+  require('which-key').add {
+    silent = true,
+    { '<leader>sf', group = '+[F]iles' },
+    { '<leader>sf<Space>', tbi.buffers, desc = 'Show open buffers' },
+    { '<leader>sfr', tbi.oldfiles, desc = '[R]ecently opened files' },
+    { '<leader>sff', tbi.find_files, desc = '[F]iles in Directory' },
+    { '<leader>sfg', tbi.git_files, desc = 'Search [G]it files' },
+    { '<leader>sg', group = '+[G]rep' },
+    { '<leader>sgf', function()
+      tbi.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
+        winblend = 10, previewer = false,
+      })
+    end, desc = 'Search in current [f]ile' },
+    { '<leader>sgo', function()
+      tbi.live_grep { grep_open_files = true, prompt_title = 'Live Grep in Open Files' }
+    end, desc = 'Search in [O]pen files' },
+    { '<leader>sgt', tbi.builtin, desc = 'Search [T]elescope' },
+    { '<leader>sgh', tbi.help_tags, desc = 'Search [H]elp' },
+    { '<leader>sgw', tbi.grep_string, mode = { 'n', 'v' }, desc = 'Search [W]ord' },
+    { '<leader>sgd', tbi.live_grep, desc = 'Search in Working [D]irectory' },
+    { '<leader>sgg', live_grep_git_root, desc = 'Search in [G]it files' },
+    { '<leader>sgl', tbi.diagnostics, desc = 'Search [L]SP diagnostics' },
+    { '<leader>sgr', tbi.resume, desc = 'Search [R]esume' },
+  }
 end
 
 return M
