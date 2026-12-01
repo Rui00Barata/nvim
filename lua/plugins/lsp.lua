@@ -1,72 +1,37 @@
-local M = {
-	-- LSP Configuration & Plugins
+local servers = { 'clangd', 'gopls', 'pyright', 'yamlls', 'dockerls', 'lua_ls' }
+
+return {
 	'neovim/nvim-lspconfig',
 	dependencies = {
-		-- Automatically install LSPs to stdpath for neovim
-		{ 'williamboman/mason.nvim', config = true },
-		'williamboman/mason-lspconfig.nvim',
-
-		-- Useful status updates for LSP
-		-- NOTE: `opts = {}` is the same as calling `require('fidget').setup({})`
-		{ 'j-hui/fidget.nvim',       opts = {} },
-
-		-- Additional lua configuration, makes nvim stuff amazing!
-		'folke/neodev.nvim',
+		{ 'mason-org/mason.nvim', version = '^2.0.0', opts = {} },
+		{ 'mason-org/mason-lspconfig.nvim', version = '^2.0.0' },
+		{ 'j-hui/fidget.nvim', opts = {} },
+		{ 'folke/lazydev.nvim', ft = 'lua', opts = {} },
+		'hrsh7th/cmp-nvim-lsp',
 	},
-}
-
-local servers = {
-	clangd = {},
-	--[[ sqlls = {
-		root_dir = function(fname)
-			return require('lspconfig').util.find_git_ancestor(fname) or vim.fn.getcwd()
-		end,
-	}, ]]
-	gopls = {},
-	pyright = {},
-	yamlls = {},
-	dockerls = {},
-	lua_ls = {
-		settings = {
-			Lua = {
+	config = function()
+		vim.lsp.config('*', { capabilities = require('cmp_nvim_lsp').default_capabilities() })
+		vim.lsp.config('lua_ls', {
+			settings = { Lua = {
 				workspace = { checkThirdParty = false },
 				telemetry = { enable = false },
 				diagnostics = { disable = { 'missing-fields' } },
-			},
-		},
-	},
+			} },
+		})
+
+		vim.api.nvim_create_autocmd('LspAttach', {
+			group = vim.api.nvim_create_augroup('UserLspMappings', { clear = true }),
+			callback = function(args)
+				if not vim.b[args.buf].user_lsp_mappings then
+					require('keymaps.lsp').keymaps(nil, args.buf)
+					vim.b[args.buf].user_lsp_mappings = true
+				end
+			end,
+		})
+
+		require('mason-lspconfig').setup {
+			ensure_installed = servers,
+			automatic_enable = servers,
+		}
+	end,
 }
-
-function M.config()
-	local on_attach = require('keymaps.lsp').keymaps
-	local mason = require('mason')
-	local mason_lspconfig = require('mason-lspconfig')
-
-	-- mason-lspconfig requires that these setup functions are called in this order
-	-- before setting up the servers.
-	mason.setup()
-
-	-- Setup neovim lua configuration
-	require('neodev').setup()
-
-	-- nvim-cmp supports additional completion capabilities, so broadcast that to servers
-	local capabilities = vim.lsp.protocol.make_client_capabilities()
-	capabilities = require('cmp_nvim_lsp').default_capabilities(capabilities)
-
-	mason_lspconfig.setup {
-		ensure_installed = vim.tbl_keys(servers),
-	}
-
-	mason_lspconfig.setup_handlers {
-		function(server_name)
-			require('lspconfig')[server_name].setup {
-				capabilities = capabilities,
-				on_attach = on_attach,
-				settings = servers[server_name],
-				filetypes = (servers[server_name] or {}).filetypes,
-			}
-		end,
-	}
-end
-
-return M
