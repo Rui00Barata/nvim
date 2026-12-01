@@ -1,81 +1,33 @@
-local M = {
-	"folke/which-key.nvim",
-	event = "VeryLazy",
-	init = function()
-		vim.o.timeout = true
-		vim.o.timeoutlen = 300
-	end,
-	opts = {}
+return {
+  'folke/which-key.nvim',
+  event = 'VeryLazy',
+  init = function()
+    vim.o.timeout = true
+    vim.o.timeoutlen = 300
+  end,
+  opts = { spec = {
+    { mode = { 'n', 'v' },
+      { 'ç', group = '[C]omment' },
+      { 'çc', desc = 'Toggle line [c]omment' },
+      { 'çb', desc = 'Toggle [b]lock comment' },
+      { '<leader>g', group = '[G]it' },
+      { '<leader>s', group = '[S]earch' },
+      { '<leader>t', group = 'Nvim-[T]ree' },
+    },
+    { '<leader>c', group = '[C]ode' },
+    { '<leader>d', group = '[D]ocument' },
+    { '<leader>r', group = '[R]ename' },
+    { '<leader>f', group = '[F]ile Settings' },
+    { '<leader>fw', '<cmd>w<cr>', desc = 'Save', silent = true },
+    { '<leader>fW', '<cmd>wa<cr>', desc = 'Save all', silent = true },
+    { '<leader>fq', '<cmd>q<cr>', desc = 'Quit', silent = true },
+    { '<leader>fqq', '<cmd>q!<cr>', desc = 'Quit without saving', silent = true },
+    { '<leader>fQ', '<cmd>qa<cr>', desc = 'Quit all', silent = true },
+    { '<leader>fb', '<cmd>bd<cr>', desc = 'Close buffer', silent = true },
+    { '<leader>fB', '<cmd>b!<cr>', desc = 'Close buffer without saving', silent = true },
+    { '<leader>gg', function() require('neogit').open() end, desc = 'Neogit', silent = true },
+    { '<leader>.', function()
+      vim.diagnostic.open_float { scope = 'line', border = 'rounded', source = 'if_many' }
+    end, desc = 'Show diagnostics for current line' },
+  } },
 }
-
-function M.config()
-	local whichkey = require("which-key")
-	local neogit = require('neogit')
-
-	whichkey.setup()
-
-
-	local comment = { -- Comment -> Option + C
-		mappings = {
-			name = '[C]omment',
-			c = { 'Toggle line [c]omment' },
-			b = { 'Toggle [b]lock comment' },
-		},
-		opts = {
-			mode = { "n", "v" }, -- Normal mode
-			prefix = "ç",
-			buffer = nil, -- Global mappings. Specify a buffer number for buffer local mappings
-			silent = true, -- use `silent` when creating keymaps
-			noremap = true, -- use `noremap` when creating keymaps
-			nowait = false, -- use `nowait` when creating keymaps
-		}
-	}
-	whichkey.register(comment.mappings, comment.opts)
-	-- quit
-
-	local quit_and_save = {
-		mappings = {
-			name = '[F]ile Settings',
-			['w'] = { '<cmd>w<cr>', 'Sae' },
-			['W'] = { '<cmd>wa<cr>', 'Save all' },
-			['q'] = { '<cmd>q<cr>', 'Quit' },
-			['qq'] = { '<cmd>q!<cr>', 'Quit without saving' },
-			['Q'] = { '<cmd>qa<cr>', 'Quit all' },
-			['b'] = { '<cmd>bd<cr>', 'Close buffer' },
-			['B'] = { '<cmd>b!<cr>', 'Close buffer without saving' },
-		},
-		opts = {
-			mode = "n", -- Normal mode
-			prefix = "<leader>f",
-			buffer = nil, -- Global mappings. Specify a buffer number for buffer local mappings
-			silent = true, -- use `silent` when creating keymaps
-			noremap = true, -- use `noremap` when creating keymaps
-			nowait = false, -- use `nowait` when creating keymaps
-		}
-	}
-	whichkey.register(quit_and_save.mappings, quit_and_save.opts)
-
-	local other = {
-		mappings = {
-			-- Existing binds
-			['c'] = { name = '[C]ode', },
-			['d'] = { name = '[D]ocument', _ = 'which_key_ignore' },
-			['r'] = { name = '[R]ename', _ = 'which_key_ignore' },
-			['s'] = { name = '[S]earch', _ = 'which_key_ignore', mode = { 'n', 'v' } },
-			['t'] = { name = 'Nvim-[T]ree', _ = 'which_key_ignore' },
-			['g'] = { name = '[G]it', _ = 'which_key_ignore', mode = { 'n', 'v' } },
-			['gg'] = { neogit.open, 'Neo[g]it' },
-		},
-		opts = {
-			mode = "n", -- Normal mode
-			prefix = "<leader>",
-			buffer = nil, -- Global mappings. Specify a buffer number for buffer local mappings
-			silent = true, -- use `silent` when creating keymaps
-			noremap = true, -- use `noremap` when creating keymaps
-			nowait = false, -- use `nowait` when creating keymaps
-		}
-	}
-	whichkey.register(other.mappings, other.opts)
-end
-
-return M
