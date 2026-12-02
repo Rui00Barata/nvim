@@ -1,4 +1,4 @@
-local servers = { 'clangd', 'gopls', 'pyright', 'yamlls', 'dockerls', 'lua_ls' }
+local servers = { 'clangd', 'gopls', 'pyright', 'ruff', 'yamlls', 'dockerls', 'lua_ls' }
 
 return {
 	'neovim/nvim-lspconfig',
@@ -11,6 +11,9 @@ return {
 	},
 	config = function()
 		vim.lsp.config('*', { capabilities = require('cmp_nvim_lsp').default_capabilities() })
+		vim.lsp.config('pyright', {
+			settings = { pyright = { disableOrganizeImports = true } },
+		})
 		vim.lsp.config('lua_ls', {
 			settings = { Lua = {
 				workspace = { checkThirdParty = false },
@@ -22,6 +25,10 @@ return {
 		vim.api.nvim_create_autocmd('LspAttach', {
 			group = vim.api.nvim_create_augroup('UserLspMappings', { clear = true }),
 			callback = function(args)
+				local client = vim.lsp.get_client_by_id(args.data.client_id)
+				if client and client.name == 'ruff' then
+					client.server_capabilities.hoverProvider = false
+				end
 				if not vim.b[args.buf].user_lsp_mappings then
 					require('keymaps.lsp').keymaps(nil, args.buf)
 					vim.b[args.buf].user_lsp_mappings = true
